@@ -1,0 +1,168 @@
+{
+  "version": "1.0.0",
+  "style_catalog": {
+    "#Style 01": {"name": "Transformers / Michael Bay", "family": "photorealistic"},
+    "#Style 02": {"name": "Hollywood IMAX 70mm", "family": "photorealistic"},
+    "#Style 03": {"name": "Bollywood Grand", "family": "photorealistic"},
+    "#Style 04": {"name": "Xianxia / Chinese Historical", "family": "photorealistic"},
+    "#Style 05": {"name": "K-Drama High-End", "family": "photorealistic"},
+    "#Style 06": {"name": "Donghua 3D", "family": "stylized_3d"},
+    "#Style 07": {"name": "Epic High Fantasy", "family": "photorealistic"},
+    "#Style 08": {"name": "Sinema Nusantara", "family": "photorealistic"},
+    "#Style 09": {"name": "Pixar / Disney 3D Animation", "family": "stylized_3d"},
+    "#Style 10": {"name": "DreamWorks / Illumination", "family": "stylized_3d"},
+    "#Style 11": {"name": "Arcane (2.5D Steampunk)", "family": "stylized_3d"},
+    "#Style 12": {"name": "Unreal Engine 5 Metahuman", "family": "photorealistic"},
+    "#Style 13": {"name": "Stop-Motion Animation", "family": "stop_motion"},
+    "#Style 14": {"name": "Classic 2D Cartoon", "family": "anime_2d"},
+    "#Style 15": {"name": "Anime (Shinkai / Ufotable)", "family": "anime_2d"},
+    "#Style 16": {"name": "Studio Ghibli", "family": "anime_2d"},
+    "#Style 17": {"name": "Dark Graphic Novel", "family": "anime_2d"},
+    "#Style 18": {"name": "Vintage Film (1970s Technicolor)", "family": "photorealistic"}
+  },
+  "style_taxonomy_families": {
+    "photorealistic": {
+      "label": "Live Action / Cinematic Photoreal",
+      "style_codes": [
+        "#Style 01", "#Style 02", "#Style 03", "#Style 04",
+        "#Style 05", "#Style 07", "#Style 08", "#Style 12", "#Style 18"
+      ],
+      "writing_directives": {
+        "dialogue_density": "Sparse-to-moderate naturalistic restraint (1.8-2.5 words/sec); prioritize behavioral micro-actions over explicit exposition.",
+        "subtext_ratio": "0.75 (75% unspoken intent via pause, deflection, physical business, and gaze aversion; 25% literal surface text).",
+        "action_beat_grammar": "Present-tense active physical verbs tied to sensory acoustics, micro-expressions, and observable prop interaction; zero unfilmable inner monologue.",
+        "preferred_jl_cut_cadence": "Frequent J-cuts (1.0-1.5s pre-lap ambient/voice) into tense reveals and L-cuts (1.5-2.0s audio carry) over silent reaction close-ups; reserve HARD_CUT for shock reversals.",
+        "pacing_rules": "Honor 15s odd-act breathing room for psychological weight and 10s even-act kinetic compression; cut into scenes late and out early."
+      }
+    },
+    "stylized_3d": {
+      "label": "Stylized 3D & 2.5D Animation",
+      "style_codes": ["#Style 06", "#Style 09", "#Style 10", "#Style 11"],
+      "writing_directives": {
+        "dialogue_density": "Crisp rhythmic punch (2.2-2.8 words/sec); alternate snappy banter with physical squash-and-stretch visual beats.",
+        "subtext_ratio": "0.60 (60% subtext via ironic contrast between buoyant tone and hidden emotional stakes or painterly tension).",
+        "action_beat_grammar": "Choreographed pose-to-pose clarity: specify expressive silhouette shifts, prop momentum, eye-dart beats, and tactile surface reactions.",
+        "preferred_jl_cut_cadence": "Rhythmic J-cuts (0.75-1.25s) driven by foley/prop swooshes and snappy HARD_CUT comedic or combat punctuations; use L-cuts for emotional aftermath.",
+        "pacing_rules": "High visual readability per beat; anchor every 3-5 seconds with a physical gesture change or environmental scale contrast."
+      }
+    },
+    "stop_motion": {
+      "label": "Stop-Motion & Miniature Craft",
+      "style_codes": ["#Style 13"],
+      "writing_directives": {
+        "dialogue_density": "Economical, deadpan, lyrical brevity (1.6-2.2 words/sec); allow tactile silence and miniature foley to carry meaning.",
+        "subtext_ratio": "0.70 (70% unspoken unease or dry whimsy conveyed through deliberate stillness, tilted head turns, and handcrafted prop ritual).",
+        "action_beat_grammar": "Concrete miniature mechanics: emphasize deliberate 12fps stepped gestures, clay/felt/wood contact, tiny mechanical latches, and macro spatial limits.",
+        "preferred_jl_cut_cadence": "Clean HARD_CUT beats on rhythmic object ticks or short J-cuts (0.5-1.0s) led by dry analog foley (clockwork, scraping, footsteps).",
+        "pacing_rules": "Avoid sprawling crowd choreography; favor tight diorama framing, patient deadpan holds, and sudden uncanny scale shifts."
+      }
+    },
+    "anime_2d": {
+      "label": "2D Animation, Anime & Graphic Novel",
+      "style_codes": ["#Style 14", "#Style 15", "#Style 16", "#Style 17"],
+      "writing_directives": {
+        "dialogue_density": "High-contrast cadence: lean atmospheric stillness (1.5 words/sec) juxtaposed with razor-sharp staccato declarations (2.6-2.8 words/sec).",
+        "subtext_ratio": "0.65 (65% indirect implication via environmental metaphor—wind, rain, ink shadow, ma/negative space—and half-finished truths).",
+        "action_beat_grammar": "Graphic keyframe clarity: write stark silhouette beats, wind/fabric motion, atmospheric sky/shadow shifts, and sudden kinetic burst lines.",
+        "preferred_jl_cut_cadence": "Signature L-cuts (1.5-2.5s) holding wind, cicadas, or rain over empty scenery; sharp HARD_CUT impact frames and 1.0s J-cut breath pre-laps.",
+        "pacing_rules": "Exploit 'ma' (purposeful stillness) before explosive acceleration; never crowd action lines with realistic camera trivia over graphic emotion."
+      }
+    }
+  },
+  "duration_tiers": {
+    "5s_max14": {"max_words": 14, "target_seconds": 5.0, "recommended_wps": 2.5},
+    "10s_max28": {"max_words": 28, "target_seconds": 10.0, "recommended_wps": 2.5},
+    "15s_max42": {"max_words": 42, "target_seconds": 15.0, "recommended_wps": 2.5}
+  },
+  "narrative_structures": {
+    "3_act": {
+      "label": "Classic 3-Act Structure",
+      "acts_count": 3,
+      "ratios": [0.25, 0.50, 0.25],
+      "description": "Aristotelian progression: Setup & Catalyst (25%), Confrontation & Ordeal (50%), Climax & Resolution (25%).",
+      "act_labels": [
+        {"act_number": 1, "title": "Act I: Setup & Catalyst", "percentage": "25%", "dramatic_function": "Establish ordinary world flaw, hook audience in 30s, deliver inciting incident and Break into Two."},
+        {"act_number": 2, "title": "Act II: Confrontation & Ordeal", "percentage": "50%", "dramatic_function": "Escalate obstacles, false victory/defeat at Midpoint, tighten moral pressure into All Is Lost."},
+        {"act_number": 3, "title": "Act III: Climax & Resolution", "percentage": "25%", "dramatic_function": "Synthesize theme vs anti-theme in final confrontation, deliver decisive value reversal and closing image."}
+      ]
+    },
+    "4_act": {
+      "label": "Hollywood 4-Act Structure",
+      "acts_count": 4,
+      "ratios": [0.25, 0.25, 0.25, 0.25],
+      "description": "Midpoint-split commercial feature structure ideal for Save the Cat / thriller / blockbuster pacing.",
+      "act_labels": [
+        {"act_number": 1, "title": "Act I: Setup & Catalyst", "percentage": "25%", "dramatic_function": "Cold open hook, flaw & ghost setup, catalyst disruption, debate, lock protagonist into new arena."},
+        {"act_number": 2, "title": "Act II-A: Rising Stakes & Fun/Games", "percentage": "25%", "dramatic_function": "Deliver premise promise, test allies/rules, drive toward irreversible Midpoint shift."},
+        {"act_number": 3, "title": "Act II-B: Bad Guys Close In & Dark Night", "percentage": "25%", "dramatic_function": "Opponent counter-attacks, internal betrayal surfaces, strip protagonist's crutch at All Is Lost."},
+        {"act_number": 4, "title": "Act III & IV: Climax & New Equilibrium", "percentage": "25%", "dramatic_function": "Self-revelation fuels final assault, moral argument proved by action, mirrored closing image."}
+      ]
+    },
+    "5_act": {
+      "label": "5-Act Dramatic Structure (Freytag's Pyramid)",
+      "acts_count": 5,
+      "ratios": [0.20, 0.20, 0.20, 0.20, 0.20],
+      "description": "Classical 5-Act escalation for 50-500 scene epics, political sagas, and tragic/heroic transformations.",
+      "act_labels": [
+        {"act_number": 1, "title": "Act I: Exposition & Inciting Incident", "percentage": "20%", "dramatic_function": "Anchor protagonist's moral blindspot, sensory world rules, and exciting force that shatters stasis."},
+        {"act_number": 2, "title": "Act II: Rising Action & Complication", "percentage": "20%", "dramatic_function": "Multi-faction friction, tactical gains carrying hidden costs, escalating value shifts per scene."},
+        {"act_number": 3, "title": "Act III: Climax & Irreversible Turning Point", "percentage": "20%", "dramatic_function": "Apex point of no return where mask breaks, core secret detonates, and fortune pivots permanently."},
+        {"act_number": 4, "title": "Act IV: Falling Action & Counter-Stroke", "percentage": "20%", "dramatic_function": "Consequences cascade, final suspense before resolution, opponent's deadliest counter-move."},
+        {"act_number": 5, "title": "Act V: Catastrophe / Resolution & Denouement", "percentage": "20%", "dramatic_function": "Moral reckoning, final sacrifice or tragic collapse, thematic echo across transformed world."}
+      ]
+    },
+    "youtube_viral": {
+      "label": "YouTube Viral / High-Retention Structure",
+      "acts_count": 4,
+      "ratios": [0.15, 0.35, 0.35, 0.15],
+      "description": "Retention-engineered narrative curve defeating swipe reflexes via 0-3s click confirmation and overlapping Zeigarnik loops.",
+      "act_labels": [
+        {"act_number": 1, "title": "Part 1: 0-30s Cold Open & Macro Loop", "percentage": "15%", "dramatic_function": "In-medias-res visual shock (0-3s), instant stakes (3-15s), premise lock & unanswered macro question (15-30s)."},
+        {"act_number": 2, "title": "Part 2: Escalating Chaos & Micro-Hooks", "percentage": "35%", "dramatic_function": "Exposition on the run; trigger visual/audio pattern interrupt every 3-8s and open meso-loops before closing prior ones."},
+        {"act_number": 3, "title": "Part 3: Climax Twist & 'But/Therefore' Pivot", "percentage": "35%", "dramatic_function": "Subvert audience expectation with 'Actually/Suddenly' reversal; compress dialogue to max punch."},
+        {"act_number": 4, "title": "Part 4: Zero-Outro Payoff & Cliffhanger", "percentage": "15%", "dramatic_function": "Deliver final payoff at peak emotional energy and cut immediately (Zero-Outro Rule / seamless replay loop)."}
+      ]
+    }
+  },
+  "freytag_5act_scale_guide": {
+    "pipeline_range_scenes": [50, 500],
+    "dynamic_scene_duration_rule": "Odd acts (1, 3, 5) default to 15s (max 42 words) for atmospheric depth & turning-point gravity; even acts (2, 4) default to 10s (max 28 words) for kinetic escalation & counter-stroke pressure; 5s (max 14 words) reserved for rapid-cut micro-hooks and shock beats.",
+    "act_functions": {
+      "1": {
+        "stage": "Exposition & Inciting Incident",
+        "percentage_of_scenes": 20,
+        "beat_density_50_scenes": "Scenes 1-10: 1 cold open hook + 2 world/flaw beats + 1 inciting incident + 2 debate/refusal + 4 threshold crossing.",
+        "beat_density_500_scenes": "Scenes 1-100: Multi-thread character introductions, 25-scene anchor sequences, escalating micro-incidents culminating in irreversible Act I lock-in.",
+        "value_shift_mandate": "Shift from Stasis/Illusion to Disruption/Commitment."
+      },
+      "2": {
+        "stage": "Rising Action & Complication",
+        "percentage_of_scenes": 20,
+        "beat_density_50_scenes": "Scenes 11-20: Promise of the premise, ally/foil friction, escalating cost per victory.",
+        "beat_density_500_scenes": "Scenes 101-200: Braided A/B/C plotlines where each subplot victory tightens the main antagonist's trap.",
+        "value_shift_mandate": "Shift from Naive Confidence to Tangled Complication."
+      },
+      "3": {
+        "stage": "Climax / Apex Turning Point",
+        "percentage_of_scenes": 20,
+        "beat_density_50_scenes": "Scenes 21-30: Midpoint mirror, secret exposure, irreversible moral choice that redefines stakes.",
+        "beat_density_500_scenes": "Scenes 201-300: Convergence of all factions at central arena; false triumph detonates into true crisis.",
+        "value_shift_mandate": "Shift from Tactical Mask to Exposed Truth / Point of No Return."
+      },
+      "4": {
+        "stage": "Falling Action & Counter-Stroke",
+        "percentage_of_scenes": 20,
+        "beat_density_50_scenes": "Scenes 31-40: Fallout, ally fracture, Dark Night of the Soul, opponent's deadliest counter-stroke.",
+        "beat_density_500_scenes": "Scenes 301-400: Aftermath cascade, secondary character arcs resolving or breaking, final assembly for decisive reckoning.",
+        "value_shift_mandate": "Shift from Shattered Certainty to Earned Resolve (or Tragic Descent)."
+      },
+      "5": {
+        "stage": "Catastrophe / Denouement",
+        "percentage_of_scenes": 20,
+        "beat_density_50_scenes": "Scenes 41-50: Final confrontation, thematic proof via action, irreversible cost, resonant closing image.",
+        "beat_density_500_scenes": "Scenes 401-500: Multi-beat climactic gauntlet, emotional reckoning per core character, mirrored final tableau.",
+        "value_shift_mandate": "Shift from existential crisis to permanent New Equilibrium / Catharsis."
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+# Virtual environments & secrets
+.venv/
+.env
+.env.*
+!.env.example
+
+# SQLite databases & runtime cooldown state
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/*.sqlite*
+data/cooldown_state.json
+
+# Logs & inbox artifacts
+logs/
+*.log
+inbox/*
+!inbox/.gitkeep
+
+# Python build & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+src/*.egg-info/
+dist/
+build/
