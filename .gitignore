@@ -32,9 +32,9 @@ build/
 *.db-wal
 *.db-shm
 *.db-journal
-*.sqlite
-*.sqlite3
+*.sqlite*
 secret.key
 *.key
 node_modules/
 .cache/
+*.cache
