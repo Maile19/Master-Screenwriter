@@ -26,3 +26,15 @@ __pycache__/
 src/*.egg-info/
 dist/
 build/
+
+# Root-level database & secret guards (all paths)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+secret.key
+*.key
+node_modules/
+.cache/

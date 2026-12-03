@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     COOLDOWN_SECONDS: int = Field(default=900)
     MAX_SCENES_PER_SCRIPT: int = Field(default=8)
     LLM_TIMEOUT_SECONDS: int = Field(default=60)
+    YTDLP_BIN: str = Field(default="/home/ubuntu/polia-director-trainer/.venv/bin/yt-dlp")
 
     LOG_LEVEL: str = Field(default="INFO")
     EMBEDDING_DIM: int = Field(default=512)

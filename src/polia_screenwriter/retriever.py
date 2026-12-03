@@ -48,6 +48,21 @@ class ScreenwriterRetriever:
                     return entry["family"], code
 
         lowered = raw.lower().replace("-", "_").replace(" ", "_")
+        special_namespaces = {
+            "roblox_movie": "stylized_3d",
+            "roblox": "stylized_3d",
+            "minecraft_movie": "stylized_3d",
+            "minecraft": "stylized_3d",
+            "gacha_life_movie": "anime_2d",
+            "gacha_life": "anime_2d",
+            "gacha": "anime_2d",
+        }
+        if lowered in special_namespaces:
+            canonical = lowered if lowered.endswith("_movie") else (
+                "gacha_life_movie" if lowered in ("gacha_life", "gacha") else f"{lowered}_movie"
+            )
+            return special_namespaces[lowered], canonical
+
         families = self.taxonomy.get("style_taxonomy_families", {})
         if lowered in families:
             return lowered, None
