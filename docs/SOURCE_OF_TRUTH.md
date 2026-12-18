@@ -64,6 +64,30 @@ Script membaca baris aktif `screenwriter_blueprints`, memanggil
 `#Style 01`), dan menulis snapshot deterministik. Bila MovieAIProducer
 pindah lokasi, set `MOVIEAI_PRODUCER_DIR` / `MOVIEAI_DB_PATH`.
 
+## Gerbang conformance (permanen)
+
+Keselarasan dijaga mesin, bukan niat baik:
+
+```bash
+.venv/bin/python scripts/check_blueprint_conformance.py
+```
+
+Checker membandingkan snapshot terhadap taksonomi (rasio `4_act` dan
+plafon tier kata dialog harus sama dengan kontrak), terhadap seed
+(aturan kanonis `V61-*` harus terbit dari snapshot ini), terhadap KB
+live bila ada (aturan `V61-*` harus sudah ter-seed), dan terhadap DB
+MovieAIProducer bila ada (versi blueprint aktif harus sama dengan
+versi snapshot — beda arti snapshot basi dan wajib diregenerasi).
+Exit code != 0 = drift; perbaiki sumbernya, jangan longgarkan checker.
+
+Catatan batas yang disengaja: panduan Freytag 5-act, struktur
+3_act/5_act/youtube_viral, direktif per-family, dan bucket `act_stage`
+seed (`Act 1`–`Act 5`) adalah lapisan craft untuk struktur
+non-default. Kontrak v6.1 hanya berbicara soal struktur default
+resolved di snapshot; retriever selalu memprioritaskan kontrak bila
+struktur yang diminta cocok, dan jatuh ke panduan taksonomi bila
+tidak — keduanya tidak boleh dikacaukan.
+
 ## Yang tidak boleh terjadi
 
 - Menyalin manual isi blueprint ke Python/JSON lain (selalu regenerate).
