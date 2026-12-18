@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from pathlib import Path
@@ -12,6 +13,89 @@ from polia_screenwriter.vector_store import ScreenwriterVectorStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("seed_craft_rules")
+
+
+def load_master_blueprint_snapshot() -> dict[str, Any]:
+    """Load the canonical v6.1 contract snapshot (source of truth).
+
+    Returns {} when absent so seeding still works standalone; run_seed
+    logs a warning in that case. Regenerate via
+    scripts/export_master_blueprint_v61.py — never hand-edit the snapshot.
+    """
+    path = Path(__file__).resolve().parent.parent / "config" / "master_blueprint_v61.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def contract_seed_rules(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    """Canonical contract rules derived from the v6.1 snapshot.
+
+    These seed entries make the KB itself carry the contract layer
+    (cold-open separation + dialogue word tiers) with values read from
+    the snapshot at seed time — never copied by hand. Empty when no
+    snapshot is available.
+    """
+    if not snapshot:
+        return []
+    config = (
+        (snapshot.get("resolved_contract_200") or {}).get("screenwriter_config") or {}
+    )
+    version = str((snapshot.get("blueprint") or {}).get("version") or "")
+    source = f"Master Blueprint Screenwriter v{version} (config/master_blueprint_v61.json)"
+    cold = config.get("cold_open") or {}
+    dialogue = config.get("dialogue_calibration") or {}
+    tiers = dialogue.get("max_words_by_duration") or {}
+    rules: list[dict[str, Any]] = []
+    if cold.get("separation_rule"):
+        scene_range = cold.get("scene_range") or [1, 3]
+        rules.append(
+            {
+                "rule_code": "V61-COLD-OPEN",
+                "title": "Cold Open Separation Rule (v6.1 contract)",
+                "structure_type": config.get("structure_type") or "4_act",
+                "act_number": 1,
+                "style_family": "universal",
+                "rule_category": "cold_open",
+                "rule_text": (
+                    f"Cold open (mode={cold.get('mode', '')}, "
+                    f"scenes {scene_range[0]}-{scene_range[-1]}, "
+                    f"{cold.get('duration_seconds', '')}s): {cold['separation_rule']}"
+                ),
+                "anti_pattern": (
+                    "Revealing the climax mechanism, the antagonist's full plan, "
+                    "or any resolution inside the cold open."
+                ),
+                "source": source,
+            }
+        )
+    if tiers:
+        tier_text = ", ".join(
+            f"{tier} <= {cap} words" for tier, cap in sorted(tiers.items())
+        )
+        rules.append(
+            {
+                "rule_code": "V61-DIALOGUE-TIERS",
+                "title": "Dialogue Word Tiers (v6.1 contract)",
+                "structure_type": config.get("structure_type") or "4_act",
+                "act_number": 0,
+                "style_family": "universal",
+                "rule_category": "dialogue_calibration",
+                "rule_text": (
+                    f"Dialogue word caps by duration tier: {tier_text}; "
+                    f"speech rate {dialogue.get('wps_min', '')}-"
+                    f"{dialogue.get('wps_max', '')} words/sec; "
+                    f"subtext ratio {dialogue.get('subtext_ratio', '')}."
+                ),
+                "anti_pattern": (
+                    "Dialogue that exceeds its duration-tier word cap or "
+                    "states subtext literally instead of compressing it."
+                ),
+                "source": source,
+            }
+        )
+    return rules
 
 
 # ==============================================================================
@@ -1609,7 +1693,21 @@ def run_seed(db_path: Path | None = None) -> dict[str, int]:
 
     store = ScreenwriterVectorStore(db_path=db_path)
 
+    snapshot = load_master_blueprint_snapshot()
+    if snapshot:
+        logger.info(
+            "Master Blueprint snapshot loaded: %s v%s",
+            (snapshot.get("blueprint") or {}).get("slug", ""),
+            (snapshot.get("blueprint") or {}).get("version", ""),
+        )
+    else:
+        logger.warning(
+            "Master Blueprint snapshot missing; seeding without contract rules"
+        )
+
     for rule in CRAFT_RULES:
+        store.upsert_craft_rule(rule)
+    for rule in contract_seed_rules(snapshot):
         store.upsert_craft_rule(rule)
     for beat in SCENE_BEATS:
         store.upsert_scene_beat(beat)

@@ -21,6 +21,60 @@ def load_taxonomy(taxonomy_path: str | None = None) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+MASTER_BLUEPRINT_PATH = settings.ROOT_DIR / "config" / "master_blueprint_v61.json"
+
+
+@lru_cache(maxsize=4)
+def load_master_blueprint(snapshot_path: str | None = None) -> dict[str, Any]:
+    """Load the canonical Master Blueprint v6.1 snapshot (contract layer).
+
+    Returns {} when the snapshot is absent/unreadable so retrieval falls
+    back to taxonomy-only behavior instead of failing. Regenerate via
+    scripts/export_master_blueprint_v61.py; never hand-edit the snapshot.
+    """
+    path = Path(snapshot_path or MASTER_BLUEPRINT_PATH)
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _round_half_even(x: float) -> int:
+    floor = int(x)  # x >= 0 in all contract-scaling uses
+    diff = x - floor
+    if diff < 0.5:
+        return floor
+    if diff > 0.5:
+        return floor + 1
+    return floor if floor % 2 == 0 else floor + 1
+
+
+def compute_contract_act_bounds(
+    total_scenes: int, ratios: list[float]
+) -> list[tuple[int, int]]:
+    """Replicate backend compute_scaled_act_bounds (cumulative half-even)."""
+    valid = [float(r) for r in ratios if float(r) > 0]
+    if not valid:
+        return []
+    safe_total = max(len(valid), int(total_scenes or 50))
+    total_ratio = sum(valid) or 1.0
+    bounds: list[tuple[int, int]] = []
+    cum = 0.0
+    prev_end = 0
+    for idx, ratio in enumerate(valid):
+        cum += ratio / total_ratio
+        if idx == len(valid) - 1:
+            end = safe_total
+        else:
+            end = max(prev_end + 1, _round_half_even(safe_total * cum))
+            remaining = len(valid) - 1 - idx
+            if end > safe_total - remaining:
+                end = safe_total - remaining
+        bounds.append((prev_end + 1, end))
+        prev_end = end
+    return bounds
+
+
 class ScreenwriterRetriever:
     """High-signal local retriever for Polya AI Screenwriter RAG endpoints."""
 
@@ -28,9 +82,13 @@ class ScreenwriterRetriever:
         self,
         vector_store: ScreenwriterVectorStore | None = None,
         taxonomy_path: Path | None = None,
+        master_blueprint: dict[str, Any] | None = None,
     ):
         self.vector_store = vector_store or ScreenwriterVectorStore()
         self.taxonomy = load_taxonomy(str(taxonomy_path or settings.TAXONOMY_PATH))
+        self.master_blueprint = (
+            master_blueprint if master_blueprint is not None else load_master_blueprint()
+        )
 
     def normalize_style(self, style_input: str | None) -> tuple[str, str | None]:
         """Map any `#Style 01`..`#Style 18` or family alias to `(style_family, canonical_style_code)`."""
@@ -90,6 +148,79 @@ class ScreenwriterRetriever:
         fam_data = self.taxonomy.get("style_taxonomy_families", {}).get(style_family, {})
         return dict(fam_data.get("writing_directives", {}))
 
+    # ------------------------------------------------------------------
+    # Master Blueprint v6.1 contract layer (source of truth)
+    # ------------------------------------------------------------------
+    def _contract_config(self) -> dict[str, Any]:
+        resolved = self.master_blueprint.get("resolved_contract_200") or {}
+        return resolved.get("screenwriter_config") or {}
+
+    def get_blueprint_version(self) -> str:
+        return str((self.master_blueprint.get("blueprint") or {}).get("version") or "")
+
+    def get_contract_act_window(
+        self,
+        act_number: int | None,
+        total_scenes: int | None = None,
+        structure_type: str | None = None,
+    ) -> dict[str, Any] | None:
+        """Act window from the v6.1 contract, scaled to ``total_scenes``.
+
+        Applies only when the requested structure matches the snapshot's
+        resolved structure (default 4_act); other structures keep the
+        taxonomy guide. Bounds use the backend's cumulative half-even
+        partition over the snapshot ratios.
+        """
+        config = self._contract_config()
+        dist = config.get("freytag_act_distribution") or []
+        snap_structure = config.get("structure_type")
+        if not dist or act_number is None:
+            return None
+        act = int(act_number)
+        if act < 1 or act > len(dist):
+            return None
+        if structure_type and snap_structure and str(structure_type) != str(snap_structure):
+            return None
+        ratios = [float(i.get("ratio") or 0) for i in dist]
+        if any(r <= 0 for r in ratios):
+            return None
+        total = int(total_scenes or 0) or int(config.get("total_scenes") or 200)
+        bounds = compute_contract_act_bounds(total, ratios)
+        if act > len(bounds):
+            return None
+        item = dist[act - 1]
+        mandates = (self.master_blueprint.get("content") or {}).get("act_mandates") or {}
+        start, end = bounds[act - 1]
+        return {
+            "act_number": act,
+            "stage_name": item.get("stage_name") or "",
+            "start_scene": start,
+            "end_scene": end,
+            "scene_count": end - start + 1,
+            "total_scenes": total,
+            "ratio": ratios[act - 1],
+            "dramatic_mandate": mandates.get(str(act)) or item.get("dramatic_mandate") or "",
+        }
+
+    def get_contract_cold_open(self) -> dict[str, Any]:
+        return dict(self._contract_config().get("cold_open") or {})
+
+    def get_contract_word_cap(self, duration_tier: str | None) -> int | None:
+        """Dialogue word cap for a duration tier from the v6.1 contract."""
+        if not duration_tier:
+            return None
+        tiers = (
+            (self._contract_config().get("dialogue_calibration") or {}).get(
+                "max_words_by_duration"
+            )
+            or {}
+        )
+        match = re.match(r"\s*(\d+)\s*s", str(duration_tier))
+        if not match:
+            return None
+        cap = tiers.get(f"{match.group(1)}s")
+        return int(cap) if cap is not None else None
+
     @staticmethod
     def _act_stage_filter(act_number: int | None, act_stage: str | None) -> str | None:
         if act_stage and act_stage.strip():
@@ -108,6 +239,7 @@ class ScreenwriterRetriever:
         structure_type: str | None = None,
         act_number: int | None = None,
         rule_category: str | None = None,
+        total_scenes: int | None = None,
         top_k: int = 5,
     ) -> dict[str, Any]:
         t0 = time.perf_counter()
@@ -137,6 +269,14 @@ class ScreenwriterRetriever:
         ]
         if struct_meta:
             lines.append(f"STRUCTURE: {struct_meta.get('label', '')} — {struct_meta.get('description', '')}")
+        contract_window = self.get_contract_act_window(act_number, total_scenes, structure_type)
+        if contract_window:
+            lines.append(
+                f"CONTRACT ACT WINDOW (Master Blueprint v{self.get_blueprint_version()}): "
+                f"Act {contract_window['act_number']} ({contract_window['stage_name']}) "
+                f"scenes {contract_window['start_scene']}-{contract_window['end_scene']} "
+                f"of {contract_window['total_scenes']} — {contract_window['dramatic_mandate']}"
+            )
         for it in items:
             lines.append(
                 f"- [{it['rule_code']}] ({it['source']}) {it['title']}: {it['rule_text']} | AVOID: {it['anti_pattern']}"
@@ -147,6 +287,7 @@ class ScreenwriterRetriever:
             "style_family": style_family,
             "style_code": style_code,
             "writing_directives": directives,
+            "contract_act_window": contract_window,
             "items": items,
             "prompt_block": "\n".join(lines),
             "latency_ms": latency_ms,
@@ -186,8 +327,18 @@ class ScreenwriterRetriever:
             top_k=2,
         )
 
+        # Contract layer wins over the taxonomy Freytag guide when the
+        # requested structure matches the v6.1 snapshot structure.
+        contract_window = self.get_contract_act_window(act_number, total_scenes, structure_type)
         freytag_guide = ""
-        if act_number and 1 <= int(act_number) <= 5:
+        if contract_window:
+            freytag_guide = (
+                f"ACT {contract_window['act_number']} ({contract_window['stage_name']}) "
+                f"scenes {contract_window['start_scene']}-{contract_window['end_scene']} "
+                f"of {contract_window['total_scenes']} (Master Blueprint v{self.get_blueprint_version()} contract): "
+                f"{contract_window['dramatic_mandate']}"
+            )
+        elif act_number and 1 <= int(act_number) <= 5:
             fn = self.taxonomy.get("freytag_5act_scale_guide", {}).get("act_functions", {}).get(str(int(act_number)), {})
             if fn:
                 freytag_guide = f"ACT {act_number} ({fn.get('stage', '')}): {fn.get('value_shift_mandate', '')}"
@@ -201,6 +352,15 @@ class ScreenwriterRetriever:
         ]
         if freytag_guide:
             lines.append(freytag_guide)
+        if act_number and int(act_number) == 1:
+            cold = self.get_contract_cold_open()
+            if cold:
+                lines.append(
+                    f"COLD OPEN (v{self.get_blueprint_version()} contract): "
+                    f"mode={cold.get('mode', '')} scenes "
+                    f"{(cold.get('scene_range') or [1, 3])[0]}-{(cold.get('scene_range') or [1, 3])[-1]} "
+                    f"({cold.get('duration_seconds', '')}s) — {cold.get('separation_rule', '')}"
+                )
         for r in rules:
             lines.append(f"LAW [{r['rule_code']}]: {r['title']} — {r['rule_text']}")
 
@@ -215,6 +375,7 @@ class ScreenwriterRetriever:
             "style_family": style_family,
             "style_code": style_code,
             "writing_directives": directives,
+            "contract_act_window": contract_window,
             "items": beats,
             "craft_rules": rules,
             "prompt_block": "\n".join(lines),
@@ -237,6 +398,9 @@ class ScreenwriterRetriever:
         directives = self.get_writing_directives(style_family)
         stage_filter = self._act_stage_filter(act_number, act_stage)
 
+        contract_cap = self.get_contract_word_cap(duration_tier)
+        effective_max_words = max_words if max_words is not None else contract_cap
+
         effective_query = " ".join(
             p for p in [query, narrative_function or "", stage_filter or "", style_family] if p
         )
@@ -247,7 +411,7 @@ class ScreenwriterRetriever:
             act_stage=stage_filter,
             narrative_function=narrative_function,
             duration_bucket=duration_tier,
-            max_words=max_words,
+            max_words=effective_max_words,
             top_k=top_k,
         )
 
@@ -257,8 +421,13 @@ class ScreenwriterRetriever:
             + (f" | tier={duration_tier}" if duration_tier else ""),
             f"ACTION GRAMMAR: {directives.get('action_beat_grammar', '')}",
             f"PACING: {directives.get('pacing_rules', '')}",
-            "[SCENE & DIALOGUE EXEMPLARS]",
         ]
+        if duration_tier and contract_cap is not None:
+            lines.append(
+                f"DIALOGUE CAP (Master Blueprint v{self.get_blueprint_version()} contract): "
+                f"{duration_tier} <= {contract_cap} words"
+            )
+        lines.append("[SCENE & DIALOGUE EXEMPLARS]")
         for b in items:
             lines.append(
                 f"- [{b['beat_code']}] {b['slugline']} ({b['duration_bucket']}, {b['dialogue_word_count']}w, {b['transition_type']})\n"
@@ -272,6 +441,7 @@ class ScreenwriterRetriever:
             "style_family": style_family,
             "style_code": style_code,
             "writing_directives": directives,
+            "contract_word_cap": contract_cap,
             "items": items,
             "prompt_block": "\n".join(lines),
             "latency_ms": latency_ms,
@@ -291,6 +461,9 @@ class ScreenwriterRetriever:
         style_family, style_code = self.normalize_style(style)
         directives = self.get_writing_directives(style_family)
 
+        contract_cap = self.get_contract_word_cap(duration_tier)
+        effective_max_words = max_words if max_words is not None else contract_cap
+
         effective_query = " ".join(
             p for p in [query, subtext_type or "", transition_type or "", duration_tier or "", style_family] if p
         )
@@ -299,7 +472,7 @@ class ScreenwriterRetriever:
             style_family=style_family,
             style_code=style_code,
             duration_tier=duration_tier,
-            max_words=max_words,
+            max_words=effective_max_words,
             transition_type=transition_type,
             subtext_type=subtext_type,
             top_k=top_k,
@@ -311,8 +484,13 @@ class ScreenwriterRetriever:
             + (f" | tier={duration_tier}" if duration_tier else ""),
             f"SUBTEXT RATIO: {directives.get('subtext_ratio', '')}",
             f"J/L CADENCE: {directives.get('preferred_jl_cut_cadence', '')}",
-            "[SCENE & DIALOGUE EXEMPLARS]",
         ]
+        if duration_tier and contract_cap is not None:
+            lines.append(
+                f"DIALOGUE CAP (Master Blueprint v{self.get_blueprint_version()} contract): "
+                f"{duration_tier} <= {contract_cap} words"
+            )
+        lines.append("[SCENE & DIALOGUE EXEMPLARS]")
         for p in items:
             lines.append(
                 f"- [{p['pattern_code']}] {p['subtext_type']} | {p['duration_tier']} ({p['word_count']}w) | {p['transition_type']} (lead {p['audio_lead_seconds']}s)\n"
@@ -325,6 +503,7 @@ class ScreenwriterRetriever:
             "style_family": style_family,
             "style_code": style_code,
             "writing_directives": directives,
+            "contract_word_cap": contract_cap,
             "items": items,
             "prompt_block": "\n".join(lines),
             "latency_ms": latency_ms,

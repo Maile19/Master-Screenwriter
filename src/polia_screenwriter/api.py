@@ -44,6 +44,7 @@ class StructureRulesRequest(BaseModel):
     structure_type: Optional[str] = Field(default=None, description="3_act, 4_act, 5_act, youtube_viral")
     act_number: Optional[int] = Field(default=None, ge=0, le=5)
     rule_category: Optional[str] = Field(default=None)
+    total_scenes: Optional[int] = Field(default=None, ge=1, le=500, description="Scales the v6.1 contract act window")
     top_k: int = Field(default=5, ge=1, le=20)
 
 
@@ -199,6 +200,7 @@ def retrieve_structure_rules(req: StructureRulesRequest) -> dict[str, Any]:
         structure_type=req.structure_type,
         act_number=req.act_number,
         rule_category=req.rule_category,
+        total_scenes=req.total_scenes,
         top_k=req.top_k,
     )
     return _with_style_knowledge(result, req.style, req.query, style_code=result.get("style_code"))
